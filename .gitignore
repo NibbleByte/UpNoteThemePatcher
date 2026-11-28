@@ -1,0 +1,5 @@
+# Machine-specific UpNote location, created on first run
+upnote-path.txt
+
+# Python cache
+__pycache__/
