@@ -6,3 +6,6 @@ upnote-css/
 
 # Python cache
 __pycache__/
+
+# Make a custom shortcut to apply your favourite theme: copy the "Apply UpNote Theme.cmd" here and specify your theme with "--css PATH".
+/Apply UpNote Theme - Custom.cmd

@@ -38,17 +38,20 @@ UpNote's auto-updater replaces the patched files, so the white theme comes back 
 ### Command-line options
 
 ```text
-python apply_theme.py [--remove] [--browse] [--no-restart] [UpNoteInstallDir]
+python apply_theme.py [--css PATH] [--remove] [--browse] [--no-restart] [UpNoteInstallDir]
 ```
 
 | Option | Effect |
 | --- | --- |
+| `--css PATH` | Apply this theme file instead of the default `upnote-theme.css`. The path can be absolute or relative. |
 | `--remove` | Restore UpNote's original look. |
 | `--browse` | Ask for the `UpNote.exe` location even if one is already known. |
 | `--no-restart` | Don't close or start UpNote. UpNote must already be closed. |
 | `UpNoteInstallDir` | Use this folder and skip the lookup. Not saved. |
 
 UpNote is looked for in this order: the `UpNoteInstallDir` argument, the script's own folder, the location saved in `upnote-path.txt`, and finally the file browser. Only the UpNote copy at that location is closed and restarted.
+
+To switch between several themes, keep each in its own CSS file and apply the one you want, for example `python apply_theme.py --css themes\blue.css`. Applying a theme replaces the previous one.
 
 ## Customizing colors
 

@@ -1,0 +1,70 @@
+/* ==========================================================================
+   UpNote custom light theme ("warm paper")
+   Edit the colors below, then run "Apply UpNote Theme.cmd" again.
+   Only the LIGHT theme is changed; dark theme stays untouched.
+   ========================================================================== */
+
+.light-theme.light-theme {
+  /* --- Main surfaces --- */
+  --app-background-color: #f6f3ec !important;          /* default surface (editor) */
+  --windows-bar-background-color: #e9e4d9 !important;  /* top bar */
+  --menu-background-color: #faf8f3 !important;         /* dropdown / context menus */
+  --premium-product-background-color: #faf8f3 !important;
+
+  /* --- Inputs, search, code --- */
+  --search-input-background-color: #e8e3d8 !important;
+  --input-background-color: #ebe6dc !important;
+  --input-border-color: #d6cfc1 !important;
+  --code-background-color: #ece7dd !important;
+  --code-block-background-color: #ece7dd !important;
+  --code-block-border-color: #d6cfc1 !important;
+  --blockquote-background-gray: #ebe6dc !important;
+
+  /* --- Selection / hover --- */
+  --note-selected-color: #dfe7ee !important;
+  --side-bar-row-selected-background-color: #dcd5c7 !important;
+  --hover-color: #ece7dd !important;
+  --menu-hover-color: #ece7dd !important;
+  --side-bar-hover-color: #e3ddd1 !important;
+
+  /* --- Lines / separators --- */
+  --separator-color: #e0dacd !important;
+  --notes-list-separator-color: #e0dacd !important;
+  --menu-separator-color: #e0dacd !important;
+  --section-border-color: #dcd5c7 !important;
+  --divider-color: #d6cfc1 !important;
+  --tag-background-color: #e5dfd3 !important;
+  --segmented-control-item-bg-color: #e8e3d8 !important;
+
+  /* --- Misc light panels --- */
+  --pin-separator-background-color: #ece7dd !important;
+  --notes-list-header-color: #ece7dd !important;
+  --subscription-condition-background-color: #ece7dd !important;
+  --scroll-thumb-inactive-color: #d6cfc1 !important;
+
+  /* --- Text (slightly softer black) --- */
+  --primary-text-color: #2a2723 !important;
+}
+
+/* Different shade per column: sidebar darkest, note list middle, editor lightest */
+.light-theme .side-bar-wrapper,
+.light-theme .side-bar-scroll-view-wrapper,
+.light-theme .side-bar,
+.light-theme .notebook-selector-wrapper,
+.light-theme .tags-selector-wrapper {
+  --app-background-color: #e9e4d9 !important;
+  background-color: #e9e4d9 !important;
+}
+.light-theme .notes-list,
+.light-theme .search-result,
+.light-theme .multiple-notes-menu-wrapper {
+  --app-background-color: #f0ece3 !important;
+}
+.light-theme .note-detail {
+  --app-background-color: #f5f5f3 !important;
+}
+
+/* Remove the bold formatting for note titles in the note list */
+.light-theme .note-title {
+  font-weight: 400 !important;
+}

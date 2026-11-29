@@ -1,9 +1,11 @@
-"""Inject upnote-theme.css into UpNote's app.asar (appended to renderer.css)
+"""Inject a theme CSS into UpNote's app.asar (appended to renderer.css)
 and update the asar integrity hash embedded in UpNote.exe.
 Safe to re-run: the previously injected block is replaced, never duplicated.
 
-Usage: python apply_theme.py [--remove] [--browse] [--no-restart] [UpNoteInstallDir]
+Usage: python apply_theme.py [--css PATH] [--remove] [--browse] [--no-restart] [UpNoteInstallDir]
 
+  --css PATH    theme CSS to apply (default: upnote-theme.css next to this script);
+                relative paths are tried against the current folder, then this script's folder
   --remove      restore UpNote's original look
   --browse      ask for the UpNote.exe location even if one is already known
   --no-restart  don't close/start UpNote (it must not be running)
@@ -16,6 +18,7 @@ Where UpNote is looked for, in order:
 
 Requires only the Python 3 standard library.
 """
+import argparse
 import hashlib
 import json
 import os
@@ -27,6 +30,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAVED_PATH_FILE = os.path.join(HERE, "upnote-path.txt")
+DEFAULT_CSS = "upnote-theme.css"
 EXE_NAME = "UpNote.exe"
 TARGET = ["dist", "electron", "renderer.css"]
 START = "\n/*UPNOTE-THEME-START*/\n"
@@ -147,16 +151,45 @@ def close_upnote(exe_path: str) -> bool:
 # Patching
 # ---------------------------------------------------------------------------
 
+def resolve_css_path(css_arg: str) -> str:
+    """Absolute path of the theme CSS. Relative paths are tried against the
+    current folder first, then this script's folder."""
+    if not css_arg:
+        path = os.path.join(HERE, DEFAULT_CSS)
+        if not os.path.isfile(path):
+            die(f"{DEFAULT_CSS} not found next to the script - use --css to pick a theme file.")
+        return path
+    candidates = [css_arg] if os.path.isabs(css_arg) else [os.path.abspath(css_arg), os.path.join(HERE, css_arg)]
+    for path in candidates:
+        if os.path.isfile(path):
+            return os.path.abspath(path)
+    die(f"Theme CSS not found: {css_arg}")
+
+
+def parse_args() -> argparse.Namespace:
+    p = argparse.ArgumentParser(description="Apply a custom CSS theme to the UpNote desktop app.")
+    p.add_argument("install_dir", nargs="?", default="", metavar="UpNoteInstallDir",
+                   help="UpNote folder (skips the lookup, not saved)")
+    p.add_argument("--css", default="", metavar="PATH",
+                   help=f"theme CSS to apply, absolute or relative (default: {DEFAULT_CSS})")
+    p.add_argument("--remove", action="store_true", help="restore UpNote's original look")
+    p.add_argument("--browse", action="store_true", help="ask for the UpNote.exe location again")
+    p.add_argument("--no-restart", action="store_true",
+                   help="don't close/start UpNote (it must not be running)")
+    return p.parse_args()
+
+
 def main() -> None:
-    args = sys.argv[1:]
-    remove = "--remove" in args
-    restart = "--no-restart" not in args
-    positional = [a for a in args if not a.startswith("--")]
-    install_dir = find_install_dir(positional[0] if positional else "", "--browse" in args)
+    args = parse_args()
+    remove = args.remove
+    restart = not args.no_restart
+    css_path = None if remove else resolve_css_path(args.css)
+    install_dir = find_install_dir(args.install_dir, args.browse)
 
     asar_path = os.path.join(install_dir, "resources", "app.asar")
     exe_path = os.path.join(install_dir, EXE_NAME)
-    css_path = os.path.join(HERE, "upnote-theme.css")
+    if css_path:
+        print(f"Theme: {css_path}")
 
     # ---- read asar: [uint32 4][uint32 pickleSize][uint32 payload][uint32 strLen][header JSON]... data
     with open(asar_path, "rb") as f:
