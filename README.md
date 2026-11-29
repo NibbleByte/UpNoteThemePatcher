@@ -12,6 +12,9 @@ The patcher is a small Python script with no dependencies, easy to read and modi
 
 ![UpNote Warm Paper Theme](UpNote-Theme-WarmPaper.png)
 
+## Download
+Just go to the "[Releases](https://github.com/NibbleByte/UpNoteThemePatcher/releases)" section on the right, select a version and download the source code (zip).
+
 ## Requirements
 
 - Windows with the UpNote desktop app installed
