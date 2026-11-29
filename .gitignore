@@ -1,5 +1,8 @@
 # Machine-specific UpNote location, created on first run
 upnote-path.txt
 
+# UpNote's own stylesheets, generated locally by dump_css.py (not ours to redistribute)
+upnote-css/
+
 # Python cache
 __pycache__/

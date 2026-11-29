@@ -66,6 +66,19 @@ Edit `upnote-theme.css`, then run `Apply UpNote Theme.cmd` again. The colors you
 
 UpNote builds its whole UI from CSS variables, so other parts of the app can be restyled the same way. The comments in `upnote-theme.css` group the variables by area.
 
+### See all available styles
+
+To see everything you can change, extract UpNote's own stylesheets from your installed version:
+
+```text
+python dump_css.py
+```
+
+This writes readable files to the `upnote-css` folder:
+
+- `theme-variables.css`: every theme color variable, with its light and dark value and the selectors that use it. Start here.
+- `styles.css`, `renderer.css` and the rest: UpNote's full stylesheets, formatted one rule per line, for targeting specific elements.
+
 ## How it works
 
 UpNote is an Electron app with no built-in support for custom CSS, so `apply_theme.py` patches it directly:
