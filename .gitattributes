@@ -1,3 +1,6 @@
+# macOS shell launchers must keep LF line endings
+*.command				text eol=lf
+
 # Leave repo-only files out of GitHub release archives ("Source code" zip/tar.gz)
 .gitignore      			export-ignore
 .gitattributes  			export-ignore
