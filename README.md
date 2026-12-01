@@ -6,7 +6,7 @@ UpNote's light theme is plain white, which strains the eyes. This replaces it wi
 
 All colors are in the `upnote-theme.css` file, which you can edit.
 
-The patcher is a small script that is easy to read and modify. On Windows it patches two files: `app.asar` and `UpNote.exe`. On macOS it patches `UpNote.app` and signs it again.
+The patcher is a small script that is easy to read and modify, and it needs nothing installed besides UpNote. On Windows it patches two files: `app.asar` and `UpNote.exe`. On macOS it patches `UpNote.app` and signs it again.
 
 > **Unofficial.** This project isn't affiliated with or endorsed by UpNote. It modifies the installed app's files, so use it at your own risk. Backups are made automatically, and `--remove` restores the original exactly.
 
@@ -17,13 +17,10 @@ Just go to the "[Releases](https://github.com/NibbleByte/UpNoteThemePatcher/rele
 
 ## Requirements
 
-**Windows:** the UpNote desktop app and Python 3.9 or newer (standard library only, no packages to install). To install Python, use [python.org](https://www.python.org/downloads/) or:
+Just the UpNote desktop app. Nothing else to install:
 
-```powershell
-winget install Python.Python.3.13
-```
-
-**macOS:** just the UpNote app. The `.command` files use only tools that come with macOS. If you prefer Python, `apply_theme.py` and `dump_css.py` work on macOS too.
+- **Windows 10 and 11:** the `.cmd` files run PowerShell scripts (`apply_theme.ps1`, `dump_css.ps1`) with the PowerShell that comes with Windows.
+- **macOS:** the `.command` files use only tools that come with macOS.
 
 ## Usage on Windows
 
@@ -33,9 +30,15 @@ The first time, a file browser asks you to locate `UpNote.exe`. A default per-us
 
 The script then closes UpNote, applies the theme and starts UpNote again.
 
+If UpNote was installed for all users (in `C:\Program Files\UpNote`), changing it needs administrator rights, so Windows asks "Do you want to allow this app to make changes to your device?" for Windows PowerShell. Click **Yes**. Only the patching runs as administrator; UpNote itself is started normally.
+
 ### Re-apply after an UpNote update
 
 UpNote's auto-updater replaces the patched files, so the white theme comes back after each update. Double-click `Apply UpNote Theme.cmd` again to restore your colors.
+
+### If Windows warns about `Apply UpNote Theme.cmd`
+
+Files from a downloaded zip are marked as coming from the internet, so Windows may show "Windows protected your PC" on the first double-click. Click **More info**, then **Run anyway**. To avoid the warning, right-click the downloaded zip before extracting it, choose **Properties**, tick **Unblock** and click **OK**.
 
 ## Usage on macOS
 
@@ -79,7 +82,7 @@ The same applies to `Dump UpNote CSS.command`. If macOS says a file isn't execut
 ## Command-line options
 
 ```text
-python apply_theme.py [--css PATH] [--remove] [--browse] [--no-restart] [UpNoteInstallDir]
+"Apply UpNote Theme.cmd" [--css PATH] [--remove] [--browse] [--no-restart] [UpNoteInstallDir]      (Windows)
 ./"Apply UpNote Theme.command" [--css PATH] [--remove] [--browse] [--no-restart] [UpNote.app]    (macOS)
 ```
 
@@ -93,9 +96,16 @@ python apply_theme.py [--css PATH] [--remove] [--browse] [--no-restart] [UpNoteI
 
 UpNote is looked for in this order: the `UpNoteInstallDir` argument, the script's own folder (Windows), the location saved in `upnote-path.txt`, `/Applications` and `~/Applications` (macOS), and finally the file browser. Only the UpNote copy at that location is closed and restarted.
 
-To switch between several themes, keep each in its own CSS file and apply the one you want, for example `python apply_theme.py --css themes/blue.css`. Applying a theme replaces the previous one.
+To switch between several themes, keep each in its own CSS file and apply the one you want, for example `"Apply UpNote Theme.cmd" --css themes\blue.css`. Applying a theme replaces the previous one.
 
-To get a double-clickable file for a theme on macOS, create `Apply UpNote Theme - Custom.command` next to the original (it's ignored by git) with:
+To get a double-clickable file for a theme on Windows, create `Apply UpNote Theme - Custom.cmd` next to the original (it's ignored by git) with:
+
+```bat
+@echo off
+call "%~dp0Apply UpNote Theme.cmd" --css themes\warm-paper-light.css %*
+```
+
+On macOS, create `Apply UpNote Theme - Custom.command` next to the original (it's ignored by git) with:
 
 ```bash
 #!/bin/zsh
@@ -124,20 +134,20 @@ UpNote builds its whole UI from CSS variables, so other parts of the app can be 
 
 To see everything you can change, extract UpNote's own stylesheets from your installed version:
 
-- **macOS:** double-click `Dump UpNote CSS.command`. It opens the folder when done.
-- **Windows** (or macOS with Python): run `python dump_css.py`.
-
-This writes readable files to the `upnote-css` folder:
+Double-click `Dump UpNote CSS.cmd` (Windows) or `Dump UpNote CSS.command` (macOS). It writes readable files to the `upnote-css` folder:
 
 - `theme-variables.css`: every theme color variable, with its light and dark value and the selectors that use it. Start here.
 - `styles.css`, `renderer.css` and the rest: UpNote's full stylesheets, formatted one rule per line, for targeting specific elements.
 
+The folder opens when it's done.
+
 ## How it works
 
-UpNote is an Electron app with no built-in support for custom CSS, so `apply_theme.py` patches it directly.
+UpNote is an Electron app with no built-in support for custom CSS, so the patcher modifies it directly.
 
 ### Windows
 
+`Apply UpNote Theme.cmd` runs `apply_theme.ps1`, which:
 
 1. **Injects the CSS.** It appends `upnote-theme.css` to the app's stylesheet (`dist/electron/renderer.css`) inside `resources\app.asar`, between `/*UPNOTE-THEME-START*/` and `/*UPNOTE-THEME-END*/` markers. Re-running replaces that block, so it never duplicates.
 2. **Rebuilds the archive.** It rewrites `app.asar` with corrected file offsets and an updated SHA-256 integrity entry for the modified stylesheet.
@@ -145,16 +155,16 @@ UpNote is an Electron app with no built-in support for custom CSS, so `apply_the
 
 On the first run against an unmodified install, it saves `app.asar.bak` and `UpNote.exe.bak` next to the originals.
 
+If it can't write to the UpNote folder (an install for all users), it closes UpNote, runs itself again with administrator rights only for the patching, shows that run's output, and then starts UpNote normally.
+
 Patching `UpNote.exe` invalidates its digital signature. Windows still runs it, and the next UpNote update installs a newly signed exe.
 
 ### macOS
 
-The same CSS injection as on Windows, but the integrity hash lives in `UpNote.app/Contents/Info.plist`, which is covered by the app's code signature. So `Apply UpNote Theme.command` (and `upnote_macos.py`, its Python counterpart used by `apply_theme.py`):
+The same CSS injection as on Windows, but the integrity hash lives in `UpNote.app/Contents/Info.plist`, which is covered by the app's code signature. So `Apply UpNote Theme.command`:
 
 1. **Builds a patched copy** of `UpNote.app` in `~/Library/Application Support/UpNoteThemePatcher/staging`: new `app.asar`, new hash in `Info.plist`. The `.command` edits `app.asar` with JavaScript for Automation, which is built into macOS.
 2. **Signs it again** with a local certificate. The certificate is created on first use and stays the same afterwards, which is why macOS asks "Open Anyway" once instead of after every re-apply. Entitlements that need Apple's provisioning for UpNote (Sign in with Apple, keychain sharing, associated domains) are dropped; the rest, including the App Sandbox, are kept, so UpNote keeps using the same data folder.
 3. **Swaps it into place.** The first time (and after each App Store update), the App Store copy is moved to `UpNote.app.original` in the same folder, which needs your password. Later re-applies just replace your own patched copy.
 
 `--remove` puts `UpNote.app.original` back, unchanged and still signed by UpNote's developer.
-
-Both macOS versions use the same folders, certificate and theme markers, so you can switch between them.

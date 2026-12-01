@@ -1,11 +1,8 @@
 # Machine-specific UpNote location, created on first run
 upnote-path.txt
 
-# UpNote's own stylesheets, generated locally by dump_css.py (not ours to redistribute)
+# UpNote's own stylesheets, generated locally by "Dump UpNote CSS" (not ours to redistribute)
 upnote-css/
-
-# Python cache
-__pycache__/
 
 # Make a custom shortcut to apply your favourite theme: copy the "Apply UpNote Theme.cmd" here and specify your theme with "--css PATH".
 /Apply UpNote Theme - Custom.cmd

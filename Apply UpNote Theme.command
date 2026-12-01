@@ -27,8 +27,6 @@
 #    3. The copy replaces /Applications/UpNote.app. The App Store original is
 #       kept as UpNote.app.original for --remove. Replacing the App Store copy
 #       needs your password, because it belongs to the system.
-#
-#  Same files and folders as apply_theme.py, so both can be used.
 # =============================================================================
 
 emulate -R zsh
