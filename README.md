@@ -13,7 +13,7 @@ The patcher is a small script that is easy to read and modify, and it needs noth
 ![UpNote Warm Paper Theme](UpNote-Theme-WarmPaper.png)
 
 ## Download
-Just go to the "[Releases](https://github.com/NibbleByte/UpNoteThemePatcher/releases)" section on the right, select a version and download the source code (zip).
+Go to the "[Releases](https://github.com/NibbleByte/UpNoteThemePatcher/releases)" section on the right, select a version and, under **Assets**, download `UpNoteThemePatcher-Windows-….zip` or `UpNoteThemePatcher-macOS-….zip`.
 
 ## Requirements
 

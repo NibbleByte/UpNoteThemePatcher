@@ -1,10 +1,12 @@
 # macOS shell launchers must keep LF line endings
-*.command				text eol=lf
+*.command							text eol=lf
 
 # Windows batch launchers must keep CRLF line endings
-*.cmd					text eol=crlf
+*.cmd								text eol=crlf
 
 # Leave repo-only files out of GitHub release archives ("Source code" zip/tar.gz)
-.gitignore      			export-ignore
-.gitattributes  			export-ignore
-UpNote-Theme-WarmPaper.png 	export-ignore
+.gitignore      					export-ignore
+.gitattributes  					export-ignore
+.github         					export-ignore
+UpNote-Theme-WarmPaper.png			export-ignore
+UpNote-Theme-WarmPaper-MacOS.png 	export-ignore

@@ -1,0 +1,34 @@
+# Builds a Windows zip and a macOS zip, each with only that platform's files,
+# and attaches both to a GitHub release when the release is published.
+
+name: Release zips
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write   # needed to attach files to the release
+
+jobs:
+  zips:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out the released version
+        uses: actions/checkout@v4
+
+      - name: Build the zips
+        run: |
+          COMMON="upnote-theme.css themes README.md LICENSE"
+          git archive --format=zip --prefix=UpNoteThemePatcher/ -o "UpNoteThemePatcher-Windows-$TAG.zip" HEAD \
+            "Apply UpNote Theme.cmd" "Dump UpNote CSS.cmd" apply_theme.ps1 dump_css.ps1 $COMMON
+          git archive --format=zip --prefix=UpNoteThemePatcher/ -o "UpNoteThemePatcher-macOS-$TAG.zip" HEAD \
+            "Apply UpNote Theme.command" "Dump UpNote CSS.command" $COMMON
+          unzip -l "UpNoteThemePatcher-Windows-$TAG.zip"
+          unzip -l "UpNoteThemePatcher-macOS-$TAG.zip"
+
+      - name: Attach the zips to the release
+        run: gh release upload "$TAG" UpNoteThemePatcher-*.zip --clobber --repo "$GITHUB_REPOSITORY"
