@@ -2,9 +2,9 @@
 
 A custom light theme for the [UpNote](https://getupnote.com) desktop app on Windows and macOS.
 
-UpNote's light theme is plain white, which strains the eyes. This replaces it with soft, warm "paper" tones. The dark theme is left alone.
+UpNote's light theme is plain white, which strains the eyes. This replaces it with soft, warm "paper" tones. The dark theme is left alone, but it can be modified if desired.
 
-All colors are in the `upnote-theme.css` file, which you can edit.
+All affected colors are in the `upnote-theme.css` file, which you can edit.
 
 The patcher is a small script that is easy to read and modify, and it needs nothing installed besides UpNote. On Windows it patches two files: `app.asar` and `UpNote.exe`. On macOS it patches `UpNote.app` and signs it again.
 
@@ -17,10 +17,7 @@ Go to the "[Releases](https://github.com/NibbleByte/UpNoteThemePatcher/releases)
 
 ## Requirements
 
-Just the UpNote desktop app. Nothing else to install:
-
-- **Windows 10 and 11:** the `.cmd` files run PowerShell scripts (`apply_theme.ps1`, `dump_css.ps1`) with the PowerShell that comes with Windows.
-- **macOS:** the `.command` files use only tools that come with macOS.
+Just the UpNote desktop app. Nothing else to install. Works on Windows 10 or later and macOS.
 
 ## Usage on Windows
 
@@ -35,10 +32,6 @@ If UpNote was installed for all users (in `C:\Program Files\UpNote`), changing i
 ### Re-apply after an UpNote update
 
 UpNote's auto-updater replaces the patched files, so the white theme comes back after each update. Double-click `Apply UpNote Theme.cmd` again to restore your colors.
-
-### If Windows warns about `Apply UpNote Theme.cmd`
-
-Files from a downloaded zip are marked as coming from the internet, so Windows may show "Windows protected your PC" on the first double-click. Click **More info**, then **Run anyway**. To avoid the warning, right-click the downloaded zip before extracting it, choose **Properties**, tick **Unblock** and click **OK**.
 
 ## Usage on macOS
 
@@ -77,12 +70,11 @@ The same applies to `Dump UpNote CSS.command`. If macOS says a file isn't execut
 
 - **Sign in with Apple doesn't work in the patched UpNote.** That feature needs Apple's signature for UpNote, which a patched app can't have. If you sign in with Apple, stay signed in, or use `--remove` to sign in and then apply the theme again. Other sign-in methods and syncing are unaffected.
 - **What's stored where:** the patcher keeps the original App Store UpNote (for `--remove`) and its signing certificate in `~/Library/Application Support/UpNoteThemePatcher`. The certificate is created on this Mac, used only to sign the patched UpNote, and kept in its own keychain file there, not in your login keychain. To clean up completely, run `--remove` and then delete that folder.
-- **Security note:** macOS lets the patched UpNote use UpNote's data because it's signed with that local certificate. Anyone who can read that folder in your account could, in theory, sign another app the same way. If that matters to you, delete the folder after patching; the next re-apply then creates a new certificate, and macOS asks "Open Anyway" once more.
 
 ## Command-line options
 
 ```text
-"Apply UpNote Theme.cmd" [--css PATH] [--remove] [--browse] [--no-restart] [UpNoteInstallDir]      (Windows)
+"Apply UpNote Theme.cmd" [--css PATH] [--remove] [--browse] [--no-restart] [UpNoteInstallDir]    (Windows)
 ./"Apply UpNote Theme.command" [--css PATH] [--remove] [--browse] [--no-restart] [UpNote.app]    (macOS)
 ```
 
@@ -116,7 +108,7 @@ and make it executable with `chmod +x "Apply UpNote Theme - Custom.command"`.
 
 ## Customizing colors
 
-Edit `upnote-theme.css`, then run `Apply UpNote Theme` (`.cmd` on Windows, `.command` on macOS) again. The colors you'll most likely want to change:
+Edit `upnote-theme.css` or the target theme css file, then run `Apply UpNote Theme` (`.cmd` on Windows, `.command` on macOS) again. The colors you'll most likely want to change:
 
 | Area | Where in `upnote-theme.css` |
 | --- | --- |

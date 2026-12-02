@@ -22,7 +22,7 @@ jobs:
 
       - name: Build the zips
         run: |
-          COMMON="upnote-theme.css themes README.md LICENSE"
+          COMMON="upnote-theme.css themes README.md Documentation.pdf LICENSE"
           git archive --format=zip --prefix=UpNoteThemePatcher/ -o "UpNoteThemePatcher-Windows-$TAG.zip" HEAD \
             "Apply UpNote Theme.cmd" "Dump UpNote CSS.cmd" apply_theme.ps1 dump_css.ps1 $COMMON
           git archive --format=zip --prefix=UpNoteThemePatcher/ -o "UpNoteThemePatcher-macOS-$TAG.zip" HEAD \
