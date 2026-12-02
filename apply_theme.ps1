@@ -1,4 +1,4 @@
-<#
+﻿<#
   Apply UpNote Theme (Windows)
 
   Injects a theme CSS into UpNote's app.asar (appended to renderer.css) and
@@ -48,6 +48,16 @@ function Get-Sha256Hex([byte[]]$data, [int]$offset = 0, [int]$count = -1) {
     return -join ($hash | ForEach-Object { $_.ToString('x2') })
 }
 
+function Read-TextFile([string]$path) {
+    # Read a text file saved by any editor: UTF-8 with or without BOM, UTF-16
+    # (detected by its BOM), or the legacy ANSI encoding older Notepad used.
+    try {
+        return [IO.File]::ReadAllText($path, (New-Object System.Text.UTF8Encoding($false, $true)))
+    } catch [System.Text.DecoderFallbackException] {
+        return [IO.File]::ReadAllText($path, [Text.Encoding]::Default)
+    }
+}
+
 # ---------------------------------------------------------------------------
 # Finding the UpNote install
 # ---------------------------------------------------------------------------
@@ -86,7 +96,7 @@ function Find-InstallDir([string]$cliDir, [bool]$forceBrowse) {
     }
     if (Test-InstallDir $HERE) { return $HERE }
     if (-not $forceBrowse -and (Test-Path -LiteralPath $SAVED_PATH_FILE -PathType Leaf)) {
-        $saved = ([IO.File]::ReadAllText($SAVED_PATH_FILE)).Trim()
+        $saved = (Read-TextFile $SAVED_PATH_FILE).Trim()
         if (Test-InstallDir $saved) { return $saved }
         Write-Host "Saved UpNote location no longer valid: $saved"
     }
@@ -142,6 +152,8 @@ function Test-CanWrite([string]$folder) {
         return $true
     } catch [UnauthorizedAccessException] {
         return $false
+    } catch {
+        return $true   # some other problem: not a permission one, so let the real write decide
     }
 }
 
@@ -273,7 +285,12 @@ function Invoke-Main([string[]]$argv) {
         $css = $css.Substring(0, $si) + $(if ($ei -ge 0) { $css.Substring($ei + $END.Length) } else { '' })
     }
     if (-not $remove) {
-        $css += $START + [IO.File]::ReadAllText($cssPath, $UTF8) + $END
+        $css += $START + (Read-TextFile $cssPath) + $END
+    }
+    if ($remove -and -not $wasPatched) {
+        Write-Host 'No custom theme to remove - UpNote already has its original look.'
+        if ($restart -and -not (Get-UpNoteProcessIds $exePath)) { Start-Process -FilePath $exePath }
+        return
     }
     if ($css -ceq $originalCss) {
         Write-Host 'Theme already up to date - nothing to do.'

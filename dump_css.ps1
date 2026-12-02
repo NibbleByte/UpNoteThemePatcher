@@ -1,4 +1,4 @@
-<#
+﻿<#
   Dump UpNote CSS (Windows)
 
   Extracts UpNote's own stylesheets into readable files, as a reference for
