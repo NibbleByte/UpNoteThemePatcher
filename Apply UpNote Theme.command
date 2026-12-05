@@ -2,19 +2,24 @@
 # =============================================================================
 #  Apply UpNote Theme (macOS)
 #
-#  Double-click this file in Finder. It puts upnote-theme.css into UpNote,
-#  closing and restarting UpNote as needed. Run it again after editing the
-#  CSS or after UpNote updates itself.
+#  Double-click this file in Finder. It opens a window for picking one of the
+#  themes in the themes folder (theme_picker.js) and puts it into UpNote,
+#  closing and restarting UpNote as needed. Use "Reapply" in that window after
+#  editing the theme or after UpNote updates itself.
 #
 #  Needs nothing besides macOS: it uses zsh, JavaScript for Automation
 #  (osascript) and Apple's own command-line tools.
 #
 #  Options (from Terminal, or in a copy of this file - see the README):
-#    --css PATH     apply this theme file instead of upnote-theme.css
+#    --css PATH     apply this theme file right away, without the window
 #    --remove       restore UpNote's original look
 #    --browse       pick the UpNote.app location again
 #    --no-restart   don't close/start UpNote (it must not be running)
 #    PATH.app       use this UpNote.app and skip the lookup
+#
+#  upnote-settings.txt (next to this file) has two lines: the current theme
+#  (its path inside the themes folder, or its full path if it is elsewhere)
+#  and the location of UpNote.app.
 #
 #  How it works:
 #    1. A copy of UpNote.app is made in the staging folder below, the theme is
@@ -33,8 +38,9 @@ emulate -R zsh
 setopt pipe_fail no_unset extended_glob
 
 HERE=${0:A:h}
-SAVED_PATH_FILE="$HERE/upnote-path.txt"
-DEFAULT_CSS="$HERE/upnote-theme.css"
+SETTINGS_FILE="$HERE/upnote-settings.txt"
+THEMES_DIR="$HERE/themes"
+PICKER="$HERE/theme_picker.js"
 SUPPORT_DIR="$HOME/Library/Application Support/UpNoteThemePatcher"
 STAGING_DIR="$SUPPORT_DIR/staging"
 BACKUP_PATH="$SUPPORT_DIR/UpNote.app.original"   # not *.app, so not listed as a 2nd UpNote
@@ -91,11 +97,39 @@ while (( $# )); do
     --remove)     remove=1; shift ;;
     --browse)     browse=1; shift ;;
     --no-restart) restart=0; shift ;;
-    -h|--help)    sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)    sed -n '3,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*)           die "Unknown option: $1" ;;
     *)            app_arg=${1%/}; shift ;;
   esac
 done
+
+# ---------------------------------------------------------------------------
+# Settings (upnote-settings.txt) and theme names
+# ---------------------------------------------------------------------------
+
+trim() { local s=${1##[[:space:]]#}; print -r -- "${s%%[[:space:]]#}" }
+
+# Sets SETTING_THEME and SETTING_APP (either may be empty).
+read_settings() {
+  SETTING_THEME="" SETTING_APP=""
+  if [[ -f $SETTINGS_FILE ]]; then
+    local -a lines=( "${(@f)$(<"$SETTINGS_FILE")}" )
+    SETTING_THEME=$(trim "${lines[1]:-}")
+    SETTING_APP=$(trim "${lines[2]:-}")
+  fi
+}
+
+# save_settings THEME APP
+save_settings() {
+  print -r -- "$1"$'\n'"$2" > "$SETTINGS_FILE" || die "Cannot write $SETTINGS_FILE"
+}
+
+# How a theme is shown and saved: its path inside the themes folder
+# (e.g. Dark/nord.css), or its full path if it is somewhere else.
+theme_name() {
+  local root=${THEMES_DIR:A}/
+  if [[ $1 == $root* ]]; then print -r -- "${1#$root}"; else print -r -- "$1"; fi
+}
 
 # ---------------------------------------------------------------------------
 # Finding UpNote and the theme
@@ -114,11 +148,9 @@ find_app() {
     is_app "$app_arg" || die "No UpNote found at: $app_arg"
     print -r -- ${app_arg:A}; return
   fi
-  if (( ! browse )) && [[ -f $SAVED_PATH_FILE ]]; then
-    local saved=$(<"$SAVED_PATH_FILE")
-    saved=${saved%%[[:space:]]#}
-    if is_app "$saved"; then print -r -- "$saved"; return; fi
-    print -u2 "Saved UpNote location no longer valid: $saved"
+  if (( ! browse )) && [[ -n $SETTING_APP ]]; then
+    if is_app "$SETTING_APP"; then print -r -- "$SETTING_APP"; return; fi
+    print -u2 "Saved UpNote location no longer valid: $SETTING_APP"
   fi
   if (( ! browse )); then
     local p
@@ -132,8 +164,8 @@ find_app() {
       || die "No UpNote.app selected - nothing changed."
     picked=${picked%/}
     if is_app "$picked"; then
-      print -r -- "$picked" > "$SAVED_PATH_FILE"
-      print -u2 "Using UpNote at: $picked (remembered in ${SAVED_PATH_FILE:t})"
+      save_settings "$SETTING_THEME" "$picked"
+      print -u2 "Using UpNote at: $picked (remembered in ${SETTINGS_FILE:t})"
       print -r -- "$picked"; return
     fi
     print -u2 "That doesn't look like UpNote.app (needs Contents/Resources/app.asar): $picked"
@@ -141,10 +173,6 @@ find_app() {
 }
 
 resolve_css() {
-  if [[ -z $css_arg ]]; then
-    [[ -f $DEFAULT_CSS ]] || die "${DEFAULT_CSS:t} not found next to this script - use --css to pick a theme file."
-    print -r -- "$DEFAULT_CSS"; return
-  fi
   local c
   if [[ $css_arg == /* ]]; then c=($css_arg); else c=("$PWD/$css_arg" "$HERE/$css_arg"); fi
   local p
@@ -491,12 +519,27 @@ remove_theme() {
 # ---------------------------------------------------------------------------
 
 # die() inside $(...) can't pause the window, so pause here instead.
+read_settings
 CSS=""
-(( remove )) || CSS=$(resolve_css) || { pause_if_double_clicked; exit 1 }
+[[ -z $css_arg ]] || (( remove )) || CSS=$(resolve_css) || { pause_if_double_clicked; exit 1 }
 APP=$(find_app) || { pause_if_double_clicked; exit 1 }
+SAVE_APP=$APP
+[[ -z $app_arg ]] || SAVE_APP=$SETTING_APP   # a PATH.app argument is used, not remembered
+
 if (( remove )); then
   remove_theme
-else
+  save_settings "" "$SAVE_APP"
+elif [[ -n $CSS ]]; then
   apply_theme "$CSS"
+  save_settings "$(theme_name "$CSS")" "$SAVE_APP"
+else
+  # No theme given: open the window for picking one. It applies themes by
+  # running this file again with --css or --remove, so all the changes to
+  # UpNote are made by the code above.
+  [[ -f $PICKER ]] || die "${PICKER:t} not found next to this script - use --css to apply a theme."
+  save_settings "$SETTING_THEME" "$SAVE_APP"   # remember where UpNote is
+  print "Pick a theme in the UpNote Theme Patcher window."
+  osascript -l JavaScript "$PICKER" "${0:A}" "$THEMES_DIR" "$SETTINGS_FILE" "$APP" $restart \
+    || die "The theme picker window failed to open."
 fi
 exit 0   # every failure above stops through die()

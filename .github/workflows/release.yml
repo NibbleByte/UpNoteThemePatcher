@@ -26,7 +26,7 @@ jobs:
           git archive --format=zip --prefix=UpNoteThemePatcher/ -o "UpNoteThemePatcher-Windows-$TAG.zip" HEAD \
             "Apply UpNote Theme.cmd" "Dump UpNote CSS.cmd" apply_theme.ps1 theme_picker.ps1 dump_css.ps1 $COMMON
           git archive --format=zip --prefix=UpNoteThemePatcher/ -o "UpNoteThemePatcher-macOS-$TAG.zip" HEAD \
-            "Apply UpNote Theme.command" "Dump UpNote CSS.command" $COMMON
+            "Apply UpNote Theme.command" theme_picker.js "Dump UpNote CSS.command" $COMMON
           unzip -l "UpNoteThemePatcher-Windows-$TAG.zip"
           unzip -l "UpNoteThemePatcher-macOS-$TAG.zip"
 

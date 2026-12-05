@@ -169,7 +169,9 @@ Patching `UpNote.exe` invalidates its digital signature. Windows still runs it, 
 
 ### macOS
 
-The same CSS injection as on Windows, but the integrity hash lives in `UpNote.app/Contents/Info.plist`, which is covered by the app's code signature. So `Apply UpNote Theme.command`:
+`Apply UpNote Theme.command` opens the window from `theme_picker.js`, built with AppKit (the macOS window toolkit) through JavaScript for Automation, which comes with macOS. The window doesn't change UpNote itself: each button runs `Apply UpNote Theme.command` again with `--css` or `--remove`, as you could from Terminal, and shows its progress in the status bar. The full output also appears in the Terminal window behind it.
+
+The CSS injection is the same as on Windows, but the integrity hash lives in `UpNote.app/Contents/Info.plist`, which is covered by the app's code signature. So applying a theme:
 
 1. **Builds a patched copy** of `UpNote.app` in `~/Library/Application Support/UpNoteThemePatcher/staging`: new `app.asar`, new hash in `Info.plist`. The `.command` edits `app.asar` with JavaScript for Automation, which is built into macOS.
 2. **Signs it again** with a local certificate. The certificate is created on first use and stays the same afterwards, which is why macOS asks "Open Anyway" once instead of after every re-apply. Entitlements that need Apple's provisioning for UpNote (Sign in with Apple, keychain sharing, associated domains) are dropped; the rest, including the App Sandbox, are kept, so UpNote keeps using the same data folder.
