@@ -1,0 +1,77 @@
+/*****************************************************************
+** WJM-UN catppuccin-macchiato (dark) theme                     **
+** Edit the colors below, then run "Apply UpNote Theme" again.  **
+** Only the LIGHT theme is changed; dark theme stays untouched. **
+*****************************************************************/
+.light-theme.light-theme {
+ 	/****************************************
+	** Bear-styles color palette           **
+	****************************************/
+  --bear-palette-base-accent-color: #8AADF4;
+  --bear-palette-base-background-color: #24273A;
+  --bear-palette-base-background-secondary-color: #363A4F;
+  --bear-palette-base-background-tertiary-color: #494D64;
+  --bear-palette-base-search-primary-color: #F0C6C6;
+  --bear-palette-base-search-secondary-color: #454D56;
+  --bear-palette-base-selection-color: #454D56;
+  --bear-palette-base-stroke-color: #363A4F;
+  --bear-palette-base-text-color: #CAD3F5;
+    
+  /* --- Main surfaces --- */
+  --app-background-color: var(--bear-palette-base-background-color) !important;                   /* default surface (editor) */
+  --windows-bar-background-color: var(--bear-palette-base-background-tertiary-color) !important;  /* top bar */
+  --menu-background-color: var(--bear-palette-base-search-secondary-color) !important;            /* dropdown / context menus */
+  --premium-product-background-color: var(--bear-palette-base-search-secondary-color) !important;
+
+  /* --- Inputs, search, code --- */
+  --search-input-background-color: var(--bear-palette-base-background-tertiary-color) !important;
+  --input-background-color: var(--bear-palette-base-background-tertiary-color) !important;
+  --input-border-color: var(--bear-palette-base-background-tertiary-color) !important;
+  --code-background-color: var(--bear-palette-base-background-tertiary-color) !important;
+  --code-block-background-color: var(--bear-palette-base-background-tertiary-color) !important;
+  --code-block-border-color: var(--bear-palette-editor-accent-color) !important;
+  --blockquote-background-gray: var(--bear-palette-base-search-secondary-color) !important;
+
+  /* --- Selection / hover --- */
+  --note-selected-color: var(--bear-palette-base-search-secondary-color) !important;
+  --side-bar-row-selected-background-color: var(--bear-palette-base-background-tertiary-color) !important;
+  --hover-color: var(--bear-palette-base-background-secondary-color) !important;
+  --menu-hover-color: var(--bear-palette-base-background-secondary-color) !important;               /*style menu bg color */
+  --side-bar-hover-color: var(--bear-palette-base-search-secondary-color) !important;
+
+  /* --- Lines / separators --- */
+  --separator-color: var(--bear-palette-base-background-tertiary-color)!important;
+  --notes-list-separator-color: var(--bear-palette-base-background-secondary-color) !important;
+  --menu-separator-color: #e0dacd !important;
+  --section-border-color: #dcd5c7 !important;
+  --divider-color: var(--bear-palette-base-background-tertiary-color) !important;
+  --tag-background-color: var(--bear-palette-base-background-tertiary-color) !important;
+  --segmented-control-item-bg-color: #e8e3d8 !important;
+
+  /* --- Misc light panels --- */
+  --pin-separator-background-color: var(--bear-palette-base-background-tertiary-color) !important;
+  --notes-list-header-color: var(--bear-palette-base-background-tertiary-color) !important;
+  --subscription-condition-background-color: var(--bear-palette-base-background-tertiary-color) !important;
+  --scroll-thumb-inactive-color: var(--bear-palette-base-background-tertiary-color) !important;
+
+  /* --- Text (slightly softer black) --- */
+  --primary-text-color: var(--bear-palette-base-text-color) !important;
+}
+
+/* Different shade per column: sidebar darkest, note list middle, editor lightest */
+.light-theme .side-bar-wrapper,
+.light-theme .side-bar-scroll-view-wrapper,
+.light-theme .side-bar,
+.light-theme .notebook-selector-wrapper,
+.light-theme .tags-selector-wrapper {
+  --app-background-color: var(--bear-palette-base-background-secondary-color) !important;
+  background-color: var(--bear-palette-base-background-secondary-color) !important;
+}
+.light-theme .notes-list,
+.light-theme .search-result,
+.light-theme .multiple-notes-menu-wrapper {
+  --app-background-color: var(--bear-palette-base-background-tertiary-color) !important;
+}
+.light-theme .note-detail {
+  --app-background-color: var(--bear-palette-base-background-color) !important;
+}

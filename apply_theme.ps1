@@ -5,13 +5,14 @@
   updates the asar integrity hash embedded in UpNote.exe. Safe to re-run: the
   previously injected block is replaced, never duplicated.
 
-  Usually started by double-clicking "Apply UpNote Theme.cmd". Needs nothing
-  besides Windows: it runs on the Windows PowerShell 5.1 that comes with
-  Windows 10 and 11.
+  Usually started by double-clicking "Apply UpNote Theme.cmd", which opens a
+  window for picking one of the themes in the themes folder (theme_picker.ps1).
+  Needs nothing besides Windows: it runs on the Windows PowerShell 5.1 that
+  comes with Windows 10 and 11.
 
   Usage: apply_theme.ps1 [--css PATH] [--remove] [--browse] [--no-restart] [UpNoteInstallDir]
 
-    --css PATH    theme CSS to apply (default: upnote-theme.css next to this script);
+    --css PATH    apply this theme CSS right away, without the window;
                   relative paths are tried against the current folder, then this script's folder
     --remove      restore UpNote's original look
     --browse      ask for the UpNote.exe location even if one is already known
@@ -20,25 +21,35 @@
   Where UpNote is looked for, in order:
     1. the UpNoteInstallDir argument
     2. this script's own folder (if UpNote.exe is right next to it)
-    3. the location chosen last time (saved in upnote-path.txt)
+    3. the location chosen last time (saved in upnote-settings.txt)
     4. otherwise a file browser opens so you can pick UpNote.exe
+
+  upnote-settings.txt has two lines: the current theme (its path inside the
+  themes folder) and the full path of UpNote.exe.
 #>
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2
 
 $HERE = $PSScriptRoot
-$SAVED_PATH_FILE = Join-Path $HERE 'upnote-path.txt'
-$DEFAULT_CSS = 'upnote-theme.css'
+$SETTINGS_FILE = Join-Path $HERE 'upnote-settings.txt'
+$THEMES_DIR = Join-Path $HERE 'themes'
 $EXE_NAME = 'UpNote.exe'
 $TARGET = @('dist', 'electron', 'renderer.css')
 $START = "`n/*UPNOTE-THEME-START*/`n"
 $END = "`n/*UPNOTE-THEME-END*/`n"
 $UTF8 = New-Object System.Text.UTF8Encoding($false)
 
+# UpNote (an Electron app) attaches to the console window it was started from,
+# which keeps that window open until UpNote quits, and closing the window
+# kills UpNote. This Electron setting stops that for the UpNote started here.
+$env:ELECTRON_NO_ATTACH_CONSOLE = '1'
+
 function Stop-WithError([string]$msg) {
-    Write-Host "ERROR: $msg" -ForegroundColor Red   # Write-Host also reaches the log of an elevated run
-    exit 1
+    # Abort the current action. On the command line the message is printed and
+    # the script exits (see the end of this file); the theme picker shows it
+    # and stays open.
+    throw $msg
 }
 
 function Get-Sha256Hex([byte[]]$data, [int]$offset = 0, [int]$count = -1) {
@@ -56,6 +67,43 @@ function Read-TextFile([string]$path) {
     } catch [System.Text.DecoderFallbackException] {
         return [IO.File]::ReadAllText($path, [Text.Encoding]::Default)
     }
+}
+
+# ---------------------------------------------------------------------------
+# Settings (upnote-settings.txt) and theme names
+# ---------------------------------------------------------------------------
+
+function Read-Settings {
+    # Line 1: the current theme, line 2: the full path of UpNote.exe. Either may be empty.
+    $settings = @{ Theme = ''; UpNoteExe = '' }
+    if (Test-Path -LiteralPath $SETTINGS_FILE -PathType Leaf) {
+        $lines = @((Read-TextFile $SETTINGS_FILE) -split "`r?`n")
+        $settings.Theme = $lines[0].Trim()
+        if ($lines.Count -gt 1) { $settings.UpNoteExe = $lines[1].Trim() }
+    }
+    return $settings
+}
+
+function Update-Settings([hashtable]$changes) {
+    # Change some settings, e.g. @{ Theme = 'light\nord.css' }, and keep the rest.
+    $settings = Read-Settings
+    foreach ($key in $changes.Keys) { $settings[$key] = $changes[$key] }
+    [IO.File]::WriteAllText($SETTINGS_FILE, "$($settings.Theme)`n$($settings.UpNoteExe)`n", $UTF8)
+}
+
+function Get-ThemeName([string]$cssPath) {
+    # How a theme is shown and saved: its path inside the themes folder
+    # (e.g. light\nord.css), or its full path if it is somewhere else.
+    $full = [IO.Path]::GetFullPath($cssPath)
+    $root = $THEMES_DIR.TrimEnd('\') + '\'
+    if ($full.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { return $full.Substring($root.Length) }
+    return $full
+}
+
+function Get-ThemePath([string]$name) {
+    # The reverse of Get-ThemeName.
+    if ([IO.Path]::IsPathRooted($name)) { return $name }
+    return Join-Path $THEMES_DIR $name
 }
 
 # ---------------------------------------------------------------------------
@@ -95,17 +143,18 @@ function Find-InstallDir([string]$cliDir, [bool]$forceBrowse) {
         return (Resolve-Path -LiteralPath $cliDir).ProviderPath
     }
     if (Test-InstallDir $HERE) { return $HERE }
-    if (-not $forceBrowse -and (Test-Path -LiteralPath $SAVED_PATH_FILE -PathType Leaf)) {
-        $saved = (Read-TextFile $SAVED_PATH_FILE).Trim()
+    $savedExe = (Read-Settings).UpNoteExe
+    if (-not $forceBrowse -and $savedExe) {
+        $saved = Split-Path -Parent $savedExe
         if (Test-InstallDir $saved) { return $saved }
-        Write-Host "Saved UpNote location no longer valid: $saved"
+        Write-Host "Saved UpNote location no longer valid: $savedExe"
     }
     while ($true) {
         $picked = Select-UpNoteExe
         if (-not $picked) { Stop-WithError 'No UpNote.exe selected - nothing changed.' }
         if (Test-InstallDir $picked) {
-            [IO.File]::WriteAllText($SAVED_PATH_FILE, "$picked`n", $UTF8)
-            Write-Host "Using UpNote at: $picked (remembered in $(Split-Path -Leaf $SAVED_PATH_FILE))"
+            Update-Settings @{ UpNoteExe = (Join-Path $picked $EXE_NAME) }
+            Write-Host "Using UpNote at: $picked (remembered in $(Split-Path -Leaf $SETTINGS_FILE))"
             return $picked
         }
         Write-Host "That folder doesn't look like an UpNote install (needs $EXE_NAME and resources\app.asar): $picked"
@@ -117,10 +166,15 @@ function Find-InstallDir([string]$cliDir, [bool]$forceBrowse) {
 # ---------------------------------------------------------------------------
 
 function Get-UpNoteProcessIds([string]$exePath) {
+    # All running processes of the UpNote at $exePath. A process that was left
+    # suspended (UpNote sometimes leaves a helper behind when it closes) reports
+    # no path, so its command line, which starts with the exe path, is checked too.
     $want = [IO.Path]::GetFullPath($exePath)
-    return @(Get-Process -Name UpNote -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -and ([IO.Path]::GetFullPath($_.Path) -eq $want) } |
-        ForEach-Object { $_.Id })
+    return @(Get-CimInstance Win32_Process -Filter "Name='$EXE_NAME'" | Where-Object {
+            $path = $_.ExecutablePath
+            if (-not $path -and $_.CommandLine -match '^\s*"([^"]+)"') { $path = $Matches[1] }
+            $path -and ([IO.Path]::GetFullPath($path) -eq $want)
+        } | ForEach-Object { [int]$_.ProcessId })
 }
 
 function Close-UpNote([string]$exePath) {
@@ -191,19 +245,28 @@ function Invoke-Elevated([string[]]$scriptArgs) {
 function Resolve-CssPath([string]$cssArg) {
     # Absolute path of the theme CSS. Relative paths are tried against the
     # current folder first, then this script's folder.
-    if (-not $cssArg) {
-        $path = Join-Path $HERE $DEFAULT_CSS
-        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-            Stop-WithError "$DEFAULT_CSS not found next to the script - use --css to pick a theme file."
-        }
-        return $path
-    }
     if ([IO.Path]::IsPathRooted($cssArg)) { $candidates = @($cssArg) }
     else { $candidates = @((Join-Path (Get-Location).ProviderPath $cssArg), (Join-Path $HERE $cssArg)) }
     foreach ($path in $candidates) {
         if (Test-Path -LiteralPath $path -PathType Leaf) { return [IO.Path]::GetFullPath($path) }
     }
     Stop-WithError "Theme CSS not found: $cssArg"
+}
+
+function Open-ForWriting([string]$path) {
+    # Open a file for writing. Right after UpNote closes, another program
+    # (e.g. a virus scanner) may still have UpNote.exe open for a moment, so
+    # keep trying for up to 10 seconds.
+    for ($try = 1; ; $try++) {
+        try { return [IO.File]::Open($path, 'Open', 'ReadWrite', 'Read') }
+        catch [IO.IOException] {
+            if ($try -ge 20) {
+                Stop-WithError "$(Split-Path -Leaf $path) is in use by another program - nothing changed. Try again in a moment."
+            }
+            if ($try -eq 1) { Write-Host "Waiting for $(Split-Path -Leaf $path) to be released..." }
+            Start-Sleep -Milliseconds 500
+        }
+    }
 }
 
 function Find-AsciiInFile([string]$path, [string]$text) {
@@ -231,7 +294,7 @@ function Find-AsciiInFile([string]$path, [string]$text) {
 }
 
 function Invoke-Main([string[]]$argv) {
-    $cssArg = ''; $installArg = ''; $remove = $false; $browse = $false; $restart = $true
+    $cssArg = ''; $installArg = ''; $remove = $false; $browse = $false; $restart = $true; $saveTheme = $true
     for ($i = 0; $i -lt $argv.Count; $i++) {
         switch ($argv[$i]) {
             '--css' {
@@ -241,8 +304,10 @@ function Invoke-Main([string[]]$argv) {
             '--remove' { $remove = $true }
             '--browse' { $browse = $true }
             '--no-restart' { $restart = $false }
+            '--elevated' { $saveTheme = $false }   # internal: the administrator run; the normal run saves the theme
             { $_ -in '-h', '--help', '-?', '/?' } {
-                Get-Content -LiteralPath $PSCommandPath -TotalCount 25 | Select-Object -Skip 1 | ForEach-Object { $_ -replace '^  ', '' }
+                $lines = @(Get-Content -LiteralPath $PSCommandPath)
+                $lines[1..([Array]::IndexOf($lines, '#>') - 1)] | ForEach-Object { $_ -replace '^  ', '' }
                 exit 0
             }
             default {
@@ -252,8 +317,25 @@ function Invoke-Main([string[]]$argv) {
         }
     }
 
-    $cssPath = if ($remove) { '' } else { Resolve-CssPath $cssArg }
+    $cssPath = if ($cssArg -and -not $remove) { Resolve-CssPath $cssArg } else { '' }
     $installDir = Find-InstallDir $installArg $browse
+
+    if ($remove -or $cssPath) {
+        [void](Invoke-Patch $cssPath $installDir $restart)
+        if ($saveTheme) { Update-Settings @{ Theme = $(if ($cssPath) { Get-ThemeName $cssPath } else { '' }) } }
+        return
+    }
+
+    # No theme given: open the window for picking one.
+    . (Join-Path $HERE 'theme_picker.ps1')
+    Show-ThemePicker $installDir $restart
+    exit 2   # tells "Apply UpNote Theme.cmd" to close right away: the window already showed the results
+}
+
+function Invoke-Patch([string]$cssPath, [string]$installDir, [bool]$restart) {
+    # Apply the theme CSS at $cssPath, or restore the original look if it is ''.
+    # Returns 'applied', 'removed' or 'unchanged'; stops with an error otherwise.
+    $remove = -not $cssPath
     $asarPath = Join-Path $installDir 'resources\app.asar'
     $exePath = Join-Path $installDir $EXE_NAME
     if ($cssPath) { Write-Host "Theme: $cssPath" }
@@ -290,12 +372,12 @@ function Invoke-Main([string[]]$argv) {
     if ($remove -and -not $wasPatched) {
         Write-Host 'No custom theme to remove - UpNote already has its original look.'
         if ($restart -and -not (Get-UpNoteProcessIds $exePath)) { Start-Process -FilePath $exePath }
-        return
+        return 'unchanged'
     }
     if ($css -ceq $originalCss) {
         Write-Host 'Theme already up to date - nothing to do.'
         if ($restart -and -not (Get-UpNoteProcessIds $exePath)) { Start-Process -FilePath $exePath }  # make sure UpNote is open
-        return
+        return 'unchanged'
     }
     $newCss = $UTF8.GetBytes($css)
     $delta = $newCss.Length - $cssSize
@@ -349,12 +431,13 @@ function Invoke-Main([string[]]$argv) {
     if (-not (Test-CanWrite (Split-Path -Parent $asarPath)) -and -not (Test-IsAdmin)) {
         Write-Host 'UpNote is installed for all users, so changing it needs administrator rights.'
         Write-Host 'Please click "Yes" if Windows asks whether to allow changes.'
-        $childArgs = @('--no-restart')
+        $childArgs = @('--no-restart', '--elevated')
         if ($remove) { $childArgs += '--remove' } else { $childArgs += '--css', $cssPath }
         $childArgs += $installDir
         $code = Invoke-Elevated $childArgs
         if ($restart) { Start-Process -FilePath $exePath }   # restarted with normal rights, also if nothing changed
-        exit $code
+        if ($code -ne 0) { Stop-WithError $(if ($remove) { 'The theme was not removed.' } else { 'The theme was not applied.' }) }
+        return $(if ($remove) { 'removed' } else { 'applied' })
     }
 
     # ---- backups of the pristine install (refreshed after each UpNote update)
@@ -364,20 +447,23 @@ function Invoke-Main([string[]]$argv) {
         Write-Host 'Backed up original app.asar and UpNote.exe (*.bak).'
     }
 
-    $tmp = "$asarPath.tmp"
-    $cssEnd = $cssStart + $cssSize
-    $out = [IO.File]::Create($tmp)
+    # ---- app.asar and the hash in UpNote.exe must always match, or UpNote
+    #      won't start. So open UpNote.exe first: if it can't be written,
+    #      nothing has been changed yet.
+    $exe = Open-ForWriting $exePath
     try {
-        $out.Write($sizePickle, 0, $sizePickle.Length)
-        $out.Write($headerPickle, 0, $headerPickle.Length)
-        $out.Write($asar, $dataBase, $cssStart - $dataBase)   # files before renderer.css
-        $out.Write($newCss, 0, $newCss.Length)
-        $out.Write($asar, $cssEnd, $asar.Length - $cssEnd)    # files after it
-    } finally { $out.Dispose() }
-    Move-Item -LiteralPath $tmp -Destination $asarPath -Force
+        $tmp = "$asarPath.tmp"
+        $cssEnd = $cssStart + $cssSize
+        $out = [IO.File]::Create($tmp)
+        try {
+            $out.Write($sizePickle, 0, $sizePickle.Length)
+            $out.Write($headerPickle, 0, $headerPickle.Length)
+            $out.Write($asar, $dataBase, $cssStart - $dataBase)   # files before renderer.css
+            $out.Write($newCss, 0, $newCss.Length)
+            $out.Write($asar, $cssEnd, $asar.Length - $cssEnd)    # files after it
+        } finally { $out.Dispose() }
+        Move-Item -LiteralPath $tmp -Destination $asarPath -Force
 
-    $exe = [IO.File]::Open($exePath, 'Open', 'ReadWrite')
-    try {
         $exe.Position = $hashPos + $prefix.Length
         $hashBytes = [Text.Encoding]::ASCII.GetBytes($newHash)
         $exe.Write($hashBytes, 0, $hashBytes.Length)
@@ -385,7 +471,14 @@ function Invoke-Main([string[]]$argv) {
 
     Write-Host $(if ($remove) { 'Custom theme removed.' } else { 'Custom theme applied.' })
     if ($restart) { Start-Process -FilePath $exePath }
+    return $(if ($remove) { 'removed' } else { 'applied' })
 }
 
 # Run only when started directly, not when dump_css.ps1 dot-sources this file for its helpers.
-if ($MyInvocation.InvocationName -ne '.') { Invoke-Main $args }
+if ($MyInvocation.InvocationName -ne '.') {
+    try { Invoke-Main $args }
+    catch {
+        Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red   # Write-Host also reaches the log of an elevated run
+        exit 1
+    }
+}

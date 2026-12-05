@@ -1,4 +1,5 @@
-# Machine-specific UpNote location, created on first run
+# Machine-specific settings (current theme, UpNote location), created on first run
+upnote-settings.txt
 upnote-path.txt
 
 # UpNote's own stylesheets, generated locally by "Dump UpNote CSS" (not ours to redistribute)
