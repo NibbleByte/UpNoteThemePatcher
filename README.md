@@ -35,7 +35,7 @@ Double-click `Apply UpNote Theme` (`.cmd` on Windows, `.command` on macOS). A wi
 
 Each of them closes UpNote, patches it and starts it again. The window stays open, so you can try several themes in a row; close it when you're done.
 
-**Keep UpNote in its light mode.** All themes, including the dark ones, restyle UpNote's light mode; UpNote's own dark mode is left untouched.
+**Match UpNote's appearance to the theme.** Light themes restyle UpNote's light mode and dark themes restyle its dark mode, so after applying a dark theme, switch UpNote to dark mode (and to light mode for a light theme). The other mode keeps UpNote's original look.
 
 The first time, the patcher asks where UpNote is if it can't find it (see the platform notes below). The current theme and the UpNote location are saved in `upnote-settings.txt` next to the patcher.
 
@@ -137,6 +137,8 @@ To change a theme, edit its CSS file, then open the patcher and click **Apply** 
 | Main text | `--primary-text-color` |
 
 UpNote builds its whole UI from CSS variables, so other parts of the app can be restyled the same way. The comments in the theme files group the variables by area.
+
+A theme for UpNote's dark mode uses the same rules with `.dark-theme` in place of `.light-theme` (see the themes in `themes/Dark`).
 
 ### See all available styles
 
