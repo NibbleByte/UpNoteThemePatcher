@@ -27,6 +27,16 @@ function Find-Screenshot([string]$cssPath) {
     return ''
 }
 
+function Get-ThemeMode([string]$cssPath) {
+    # Which UpNote appearance a theme restyles: 'Light Mode' if its rules only
+    # use .light-theme, 'Dark Mode' if only .dark-theme, 'Mixed' for both or none.
+    $css = [regex]::Replace([IO.File]::ReadAllText($cssPath), '/\*.*?\*/', '', 'Singleline')   # ignore comments
+    $light = $css -match '\.light-theme\b'
+    $dark = $css -match '\.dark-theme\b'
+    if ($light -eq $dark) { return 'Mixed' }
+    if ($light) { return 'Light Mode' } else { return 'Dark Mode' }
+}
+
 function Read-Image([string]$path) {
     # Load an image without keeping the file locked.
     $stream = New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes($path))
@@ -68,7 +78,8 @@ function Show-ThemePicker([string]$installDir, [bool]$restart) {
     $split.Panel2.Controls.Add($noPicture)
 
     # Bottom bar. Under the list: the current theme. Under the screenshot: the
-    # buttons for the current theme on the left, Apply on the right.
+    # buttons for the current theme on the left, the selected theme's mode
+    # and Apply on the right.
     $bar = New-Object Windows.Forms.TableLayoutPanel -Property @{
         Dock = 'Bottom'; AutoSize = $true; ColumnCount = 5; RowCount = 1
         Padding = New-Object Windows.Forms.Padding([int](6 * $scale))
@@ -76,12 +87,14 @@ function Show-ThemePicker([string]$installDir, [bool]$restart) {
     $labelColumn = New-Object Windows.Forms.ColumnStyle('Absolute', 0)   # width follows the list, see $alignBar
     [void]$bar.ColumnStyles.Add($labelColumn)
     1..2 | ForEach-Object { [void]$bar.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('AutoSize'))) }
-    [void]$bar.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('Percent', 100)))   # empty space
+    [void]$bar.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('Percent', 100)))   # the selected theme's mode
     [void]$bar.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('AutoSize')))
     # Two lines: "Current theme:" and the theme's name, so longer names fit.
     $currentLabel = New-Object Windows.Forms.Label -Property @{
         Dock = 'Fill'; TextAlign = 'MiddleLeft'; AutoEllipsis = $true; Height = [int](40 * $scale)
     }
+    # Left of Apply: which UpNote appearance (light or dark mode) the selected theme is for.
+    $modeLabel = New-Object Windows.Forms.Label -Property @{ Dock = 'Fill'; TextAlign = 'MiddleRight'; AutoEllipsis = $true }
     $buttonSize = New-Object Drawing.Size([int](90 * $scale), [int](28 * $scale))
     $removeButton = New-Object Windows.Forms.Button -Property @{ Text = 'Remove'; Size = $buttonSize; Anchor = 'None' }
     $reapplyButton = New-Object Windows.Forms.Button -Property @{ Text = 'Reapply'; Size = $buttonSize; Anchor = 'None' }
@@ -89,6 +102,7 @@ function Show-ThemePicker([string]$installDir, [bool]$restart) {
     $bar.Controls.Add($currentLabel, 0, 0)
     $bar.Controls.Add($removeButton, 1, 0)
     $bar.Controls.Add($reapplyButton, 2, 0)
+    $bar.Controls.Add($modeLabel, 3, 0)
     $bar.Controls.Add($applyButton, 4, 0)
 
     # Very bottom: what the last action did.
@@ -122,8 +136,11 @@ function Show-ThemePicker([string]$installDir, [bool]$restart) {
         $picture.Image = $null
         if ($old) { $old.Dispose() }
         $noPicture.Text = ''
+        $modeLabel.Text = ''
         if ($list.SelectedIndex -ge 0) {
-            $image = Find-Screenshot (Get-ThemePath $list.SelectedItem)
+            $cssPath = Get-ThemePath $list.SelectedItem
+            try { $modeLabel.Text = 'Theme based on: ' + (Get-ThemeMode $cssPath) } catch { }
+            $image = Find-Screenshot $cssPath
             if ($image) {
                 try { $picture.Image = Read-Image $image }
                 catch { $noPicture.Text = "Can't show the screenshot: $($_.Exception.Message)" }

@@ -75,6 +75,14 @@ function screenshotFor(cssPath) {
   return '';
 }
 
+// Which UpNote appearance a theme restyles: 'Light Mode' if its rules only
+// use .light-theme, 'Dark Mode' if only .dark-theme, 'Mixed' for both or none.
+function themeMode(cssPath) {
+  const css = readText(cssPath).replace(/\/\*[\s\S]*?\*\//g, '');   // ignore comments
+  const light = /\.light-theme\b/.test(css), dark = /\.dark-theme\b/.test(css);
+  return light === dark ? 'Mixed' : light ? 'Light Mode' : 'Dark Mode';
+}
+
 // ---------------------------------------------------------------------------
 // Window state
 // ---------------------------------------------------------------------------
@@ -120,6 +128,7 @@ function showScreenshot() {
   }
   ui.picture.image = image;
   ui.noPicture.stringValue = $(note);
+  ui.mode.stringValue = $(name ? 'Theme based on: ' + themeMode(themePath(name)) : '');
 }
 
 function setStatus(text) {
@@ -135,6 +144,10 @@ function layoutBar() {
   ui.current.setFrame($.NSMakeRect(14, cur.origin.y, Math.max(x - 30, 60), cur.size.height));
   ui.remove.setFrameOrigin($.NSMakePoint(x, y));
   ui.reapply.setFrameOrigin($.NSMakePoint(x + ui.remove.frame.size.width + 10, y));
+  // The mode label fills the space between Reapply and Apply, text on the right.
+  const modeX = Number(ui.reapply.frame.origin.x) + Number(ui.reapply.frame.size.width) + 10;
+  const modeW = Number(ui.apply.frame.origin.x) - 10 - modeX;
+  ui.mode.setFrame($.NSMakeRect(modeX, ui.mode.frame.origin.y, Math.max(modeW, 0), ui.mode.frame.size.height));
 }
 
 const listWidth = () => Number(ui.split.subviews.objectAtIndex(0).frame.size.width);
@@ -285,7 +298,7 @@ function buildWindow() {
   line.autoresizingMask = RESIZE.width | RESIZE.maxY;
   content.addSubview(line);
 
-  // Bottom bar: current theme, Remove, Reapply ... Apply
+  // Bottom bar: current theme, Remove, Reapply ... theme mode, Apply
   const buttonY = STATUS_H + (BAR_H - 32) / 2;
   ui.current = label('', 14, STATUS_H + 10, LIST_W - 30, 40, RESIZE.maxY);
   ui.current.maximumNumberOfLines = 2;
@@ -295,6 +308,12 @@ function buildWindow() {
   ui.reapply = button('Reapply', LIST_W + 136, buttonY, RESIZE.maxY);
   ui.apply = button('Apply', W - 126, buttonY, RESIZE.minX | RESIZE.maxY);
   ui.apply.keyEquivalent = $('\r');   // Return applies the selected theme
+  // Left of Apply: which UpNote appearance (light or dark mode) the selected
+  // theme is for. layoutBar() sets its left edge; it widens with the window.
+  ui.mode = label('', W - 336, buttonY + 8, 200, 17, RESIZE.width | RESIZE.maxY);
+  ui.mode.alignment = 1;         // right-aligned, next to Apply
+  ui.mode.lineBreakMode = 4;     // cut off at the end if the window is narrow
+  content.addSubview(ui.mode);
   content.addSubview(ui.remove);
   content.addSubview(ui.reapply);
   content.addSubview(ui.apply);
