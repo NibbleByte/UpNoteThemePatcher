@@ -8,5 +8,6 @@
 .gitignore      					export-ignore
 .gitattributes  					export-ignore
 .github         					export-ignore
+ThemePicker.png 					export-ignore
 UpNote-Theme-WarmPaper.png			export-ignore
 UpNote-Theme-WarmPaper-MacOS.png 	export-ignore
