@@ -22,7 +22,9 @@
     1. the UpNoteInstallDir argument
     2. this script's own folder (if UpNote.exe is right next to it)
     3. the location chosen last time (saved in upnote-settings.txt)
-    4. otherwise a file browser opens so you can pick UpNote.exe
+    4. the default installs: %LOCALAPPDATA%\Programs\UpNote (for the current
+       user), then %ProgramFiles%\UpNote (for all users)
+    5. otherwise a file browser opens so you can pick UpNote.exe
 
   upnote-settings.txt has two lines: the current theme (its path inside the
   themes folder) and the full path of UpNote.exe.
@@ -148,6 +150,16 @@ function Find-InstallDir([string]$cliDir, [bool]$forceBrowse) {
         $saved = Split-Path -Parent $savedExe
         if (Test-InstallDir $saved) { return $saved }
         Write-Host "Saved UpNote location no longer valid: $savedExe"
+    }
+    if (-not $forceBrowse) {
+        # The default installs: for the current user, then for all users.
+        foreach ($dir in (Join-Path $env:LOCALAPPDATA 'Programs\UpNote'), (Join-Path $env:ProgramFiles 'UpNote')) {
+            if (Test-InstallDir $dir) {
+                Update-Settings @{ UpNoteExe = (Join-Path $dir $EXE_NAME) }
+                Write-Host "Using UpNote at: $dir (remembered in $(Split-Path -Leaf $SETTINGS_FILE))"
+                return $dir
+            }
+        }
     }
     while ($true) {
         $picked = Select-UpNoteExe
