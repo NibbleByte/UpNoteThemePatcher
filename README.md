@@ -2,9 +2,7 @@
 
 Custom color themes for the [UpNote](https://getupnote.com) desktop app on Windows and macOS.
 
-UpNote's light theme is plain white, which strains the eyes. The patcher comes with a soft, warm "paper" theme and a collection of other light and dark themes. A small window shows them with a screenshot of each, so you can pick one and apply it with a click.
-
-Each theme is a CSS file in the `themes` folder. You can edit them or add your own.
+UpNote's light theme is plain white, which strains the eyes. This patcher replaces them with ready-made light and dark themes, or with your own. Each theme is a simple CSS file in the themes folder.
 
 The patcher is a small script that is easy to read and modify, and it needs nothing installed besides UpNote. On Windows it patches two files: `app.asar` and `UpNote.exe`. On macOS it patches `UpNote.app` and signs it again.
 
@@ -21,31 +19,19 @@ Just the UpNote desktop app. Nothing else to install. Works on Windows 10 or lat
 
 ## Usage
 
-Double-click `Apply UpNote Theme` (`.cmd` on Windows, `.command` on macOS). A window opens:
+Double-click `Apply UpNote Theme` (`.cmd` on Windows, `.command` on macOS). The theme picker window opens. It lists all available themes on the left with a screenshot preview on the right. Press **Apply** to patch in the selected theme, replacing the current one. **Remove** will restore UpNote's original look. Each change closes UpNote, patches it and starts it again.
 
-- **On the left**, every theme in the `themes` folder and its subfolders, e.g. `Light/WJM_nord (light).css`.
-- **On the right**, a screenshot of the selected theme.
-- **At the bottom**, the current theme, with **Remove** and **Reapply** for it, and **Apply** for the selected theme.
+**Match UpNote's appearance to the theme.** Light themes restyle UpNote's light mode and dark themes restyle its dark mode, so after applying a dark theme, switch UpNote to dark mode (and vice versa). The other mode keeps UpNote's original look. If you change between the two modes often, consider creating a new theme that is a mix of one light and one dark theme.
 
-| Button | Effect |
-| --- | --- |
-| **Apply** | Applies the selected theme and makes it the current one. Double-clicking a theme does the same. |
-| **Reapply** | Applies the current theme again, e.g. after you edited its CSS or after an UpNote update. |
-| **Remove** | Restores UpNote's original look. |
-
-Each of them closes UpNote, patches it and starts it again. The window stays open, so you can try several themes in a row; close it when you're done.
-
-**Match UpNote's appearance to the theme.** Light themes restyle UpNote's light mode and dark themes restyle its dark mode, so after applying a dark theme, switch UpNote to dark mode (and to light mode for a light theme). The other mode keeps UpNote's original look.
-
-The first time, the patcher asks where UpNote is if it can't find it (see the platform notes below). The current theme and the UpNote location are saved in `upnote-settings.txt` next to the patcher.
+![Theme Picker](ThemePicker.png)
 
 ### After an UpNote update
 
-An update replaces the patched UpNote, so the white theme comes back. Open the patcher and click **Reapply**.
+An update replaces the patched UpNote, so the original colors come back. Open the patcher and click **Reapply**.
 
 ### Notes for Windows
 
-The first time, a file browser asks you to locate `UpNote.exe`. A default per-user install is usually in `%LOCALAPPDATA%\Programs\UpNote`.
+UpNote is found in its default install folders, `%LOCALAPPDATA%\Programs\UpNote` (installed for you) or `C:\Program Files\UpNote` (installed for all users). If it's somewhere else, a file browser asks you to locate `UpNote.exe` the first time.
 
 If UpNote was installed for all users (in `C:\Program Files\UpNote`), changing it needs administrator rights, so Windows asks "Do you want to allow this app to make changes to your device?" for Windows PowerShell each time you apply or remove a theme. Click **Yes**. Only the patching runs as administrator; UpNote itself is started normally.
 
@@ -57,8 +43,6 @@ UpNote is found in `/Applications` (or `~/Applications`); if it's somewhere else
 
 1. **Your password**, so the patcher can replace UpNote in Applications. The App Store copy of UpNote belongs to the system; the patched copy belongs to you, so later theme changes don't need the password.
 2. **"UpNote" differs from previously opened versions** (on macOS 26, "UpNote was changed"). Click **Open Anyway**. This lets the patched UpNote keep using your notes, settings and login. macOS asks once, and may ask again after a macOS upgrade.
-
-Applying another theme or re-applying after editing the CSS is quiet: no password and no dialog.
 
 After an App Store update, the fresh copy belongs to the system again, so macOS asks for your password once more when you click **Reapply**. The patcher then keeps the new version as the original for **Remove**. If the App Store doesn't offer an update for the patched UpNote, click **Remove** first, update, then apply the theme again.
 
@@ -102,23 +86,7 @@ The patcher can also run without the window:
 
 Without `--css` or `--remove`, the window opens.
 
-UpNote is looked for in this order: the `UpNoteInstallDir` argument, the script's own folder (Windows), the location saved in `upnote-settings.txt`, `/Applications` and `~/Applications` (macOS), and finally the file browser. Only the UpNote copy at that location is closed and restarted.
-
-To get a double-clickable file that applies one theme without the window, on Windows create `Apply UpNote Theme - Custom.cmd` next to the original (it's ignored by git) with:
-
-```bat
-@echo off
-call "%~dp0Apply UpNote Theme.cmd" --css "themes\warm_paper (light).css" %*
-```
-
-On macOS, create `Apply UpNote Theme - Custom.command` next to the original (it's ignored by git) with:
-
-```bash
-#!/bin/zsh
-exec "${0:A:h}/Apply UpNote Theme.command" --css "themes/warm_paper (light).css"
-```
-
-and make it executable with `chmod +x "Apply UpNote Theme - Custom.command"`.
+UpNote is looked for in this order: the `UpNoteInstallDir` argument, the script's own folder (Windows), the location saved in `upnote-settings.txt`, the default install folders (`%LOCALAPPDATA%\Programs\UpNote`, then `C:\Program Files\UpNote` on Windows; `/Applications` and `~/Applications` on macOS), and finally the file browser. Only the UpNote copy at that location is closed and restarted.
 
 ## Adding and customizing themes
 
